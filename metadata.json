@@ -1,0 +1,6 @@
+{
+  "name": "Octane League",
+  "description": "3D physics-based vehicular soccer game with online multiplayer, customizable cars, arenas, custom match mutators, and competitive rankings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

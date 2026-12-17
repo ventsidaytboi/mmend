@@ -1,0 +1,215 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "Player Profile",
+      "description": "Private authenticated player profile storing competitive MMR across playlists, career statistics, and customized vehicle loadout.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "mmr1v1": {
+          "type": "number"
+        },
+        "mmr2v2": {
+          "type": "number"
+        },
+        "mmr3v3": {
+          "type": "number"
+        },
+        "wins": {
+          "type": "number"
+        },
+        "matches": {
+          "type": "number"
+        },
+        "goals": {
+          "type": "number"
+        },
+        "saves": {
+          "type": "number"
+        },
+        "shots": {
+          "type": "number"
+        },
+        "mvps": {
+          "type": "number"
+        },
+        "xp": {
+          "type": "number"
+        },
+        "loadout": {
+          "type": "object",
+          "description": "Customized vehicle configuration object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "mmr1v1",
+        "mmr2v2",
+        "mmr3v3",
+        "wins",
+        "matches",
+        "goals",
+        "saves",
+        "shots",
+        "mvps",
+        "xp",
+        "loadout",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "Leaderboard Entry",
+      "description": "Publicly queryable competitive rank summary for the global leaderboard.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "mmr1v1": {
+          "type": "number"
+        },
+        "mmr2v2": {
+          "type": "number"
+        },
+        "mmr3v3": {
+          "type": "number"
+        },
+        "peakMmr": {
+          "type": "number"
+        },
+        "wins": {
+          "type": "number"
+        },
+        "goals": {
+          "type": "number"
+        },
+        "carBody": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "mmr1v1",
+        "mmr2v2",
+        "mmr3v3",
+        "peakMmr",
+        "wins",
+        "goals",
+        "carBody",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HighlightClip": {
+      "title": "Highlight Clip",
+      "description": "Saved 3D keyframe recording of a match goal, own goal, or save for replay theater playback.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "matchId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kind": { "type": "string", "enum": ["goal", "own_goal", "save"] },
+        "title": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "playerName": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "playerId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "team": { "type": "number" },
+        "assisterName": { "type": "string" },
+        "arena": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "mode": { "type": "string", "minLength": 2, "maxLength": 16 },
+        "playlist": { "type": "string", "minLength": 2, "maxLength": 8 },
+        "ballScale": { "type": "number" },
+        "speedKph": { "type": "number" },
+        "scoreBlue": { "type": "number" },
+        "scoreOrange": { "type": "number" },
+        "explosion": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "peakTime": { "type": "number" },
+        "duration": { "type": "number" },
+        "carsMeta": { "type": "array" },
+        "frames": { "type": "array" },
+        "recordedAt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "matchId",
+        "kind",
+        "title",
+        "playerName",
+        "playerId",
+        "team",
+        "arena",
+        "mode",
+        "playlist",
+        "ballScale",
+        "speedKph",
+        "scoreBlue",
+        "scoreOrange",
+        "explosion",
+        "peakTime",
+        "duration",
+        "carsMeta",
+        "frames",
+        "recordedAt",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/players/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Owner-isolated player career stats, MMR ratings, and custom vehicle loadout."
+    },
+    "/players/{userId}/highlights/{highlightId}": {
+      "schema": { "$ref": "#/entities/HighlightClip" },
+      "description": "Owner-isolated saved 3D match highlight clips (goals and saves)."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public competitive ranking entries with no PII."
+    }
+  }
+}

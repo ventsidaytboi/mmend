@@ -1,0 +1,227 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true ||
+        request.auth.token.firebase.sign_in_provider == 'facebook.com'
+      );
+    }
+
+    function isValidHexColor(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidLoadout(loadout) {
+      return loadout is map
+        && loadout.keys().hasAll([
+          'body', 'decal', 'paintFinish', 'bluePrimary', 'blueAccent',
+          'orangePrimary', 'orangeAccent', 'wheels', 'boost', 'topper', 'trail', 'goalExplosion'
+        ])
+        && loadout.keys().hasOnly([
+          'body', 'decal', 'blueDecal', 'orangeDecal', 'paintFinish',
+          'liveryFinish', 'liveryScale', 'liveryAngle', 'liveryMetallic',
+          'bluePrimary', 'blueAccent', 'orangePrimary', 'orangeAccent',
+          'wheels', 'boost', 'topper', 'trail', 'goalExplosion'
+        ])
+        && loadout.body is string && loadout.body.size() >= 2 && loadout.body.size() <= 24
+        && loadout.decal is string && loadout.decal.size() >= 2 && loadout.decal.size() <= 24
+        && (!('blueDecal' in loadout) || (loadout.blueDecal is string && loadout.blueDecal.size() >= 2 && loadout.blueDecal.size() <= 24))
+        && (!('orangeDecal' in loadout) || (loadout.orangeDecal is string && loadout.orangeDecal.size() >= 2 && loadout.orangeDecal.size() <= 24))
+        && loadout.paintFinish is string && loadout.paintFinish.size() >= 2 && loadout.paintFinish.size() <= 24
+        && (!('liveryFinish' in loadout) || (loadout.liveryFinish is string && loadout.liveryFinish.size() >= 2 && loadout.liveryFinish.size() <= 24))
+        && (!('liveryScale' in loadout) || (loadout.liveryScale is number && loadout.liveryScale >= 0.5 && loadout.liveryScale <= 2.0))
+        && (!('liveryAngle' in loadout) || (loadout.liveryAngle is number && loadout.liveryAngle >= -45 && loadout.liveryAngle <= 45))
+        && (!('liveryMetallic' in loadout) || (loadout.liveryMetallic is number && loadout.liveryMetallic >= 0 && loadout.liveryMetallic <= 1))
+        && isValidHexColor(loadout.bluePrimary)
+        && isValidHexColor(loadout.blueAccent)
+        && isValidHexColor(loadout.orangePrimary)
+        && isValidHexColor(loadout.orangeAccent)
+        && loadout.wheels is string && loadout.wheels.size() >= 2 && loadout.wheels.size() <= 24
+        && loadout.boost is string && loadout.boost.size() >= 2 && loadout.boost.size() <= 24
+        && loadout.topper is string && loadout.topper.size() >= 2 && loadout.topper.size() <= 24
+        && loadout.trail is string && loadout.trail.size() >= 2 && loadout.trail.size() <= 24
+        && loadout.goalExplosion is string && loadout.goalExplosion.size() >= 2 && loadout.goalExplosion.size() <= 24;
+    }
+
+    function isValidStatInt(val, maxVal) {
+      return val is number && val >= 0 && val <= maxVal;
+    }
+
+    function isValidPlayerProfile(data) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'mmr1v1', 'mmr2v2', 'mmr3v3',
+          'wins', 'matches', 'goals', 'saves', 'shots', 'mvps', 'xp',
+          'loadout', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'mmr1v1', 'mmr2v2', 'mmr3v3',
+          'wins', 'matches', 'goals', 'saves', 'shots', 'mvps', 'xp',
+          'loadout', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 24
+        && isValidStatInt(data.mmr1v1, 3000)
+        && isValidStatInt(data.mmr2v2, 3000)
+        && isValidStatInt(data.mmr3v3, 3000)
+        && isValidStatInt(data.wins, 1000000)
+        && isValidStatInt(data.matches, 1000000)
+        && isValidStatInt(data.goals, 10000000)
+        && isValidStatInt(data.saves, 10000000)
+        && isValidStatInt(data.shots, 10000000)
+        && isValidStatInt(data.mvps, 1000000)
+        && isValidStatInt(data.xp, 100000000)
+        && isValidLoadout(data.loadout)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'mmr1v1', 'mmr2v2', 'mmr3v3',
+          'peakMmr', 'wins', 'goals', 'carBody', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'mmr1v1', 'mmr2v2', 'mmr3v3',
+          'peakMmr', 'wins', 'goals', 'carBody', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 24
+        && isValidStatInt(data.mmr1v1, 3000)
+        && isValidStatInt(data.mmr2v2, 3000)
+        && isValidStatInt(data.mmr3v3, 3000)
+        && isValidStatInt(data.peakMmr, 3000)
+        && isValidStatInt(data.wins, 1000000)
+        && isValidStatInt(data.goals, 10000000)
+        && data.carBody is string && data.carBody.size() >= 2 && data.carBody.size() <= 24
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHighlightClip(data, highlightId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'matchId', 'kind', 'title', 'playerName', 'playerId',
+          'team', 'assisterName', 'arena', 'mode', 'playlist', 'ballScale',
+          'speedKph', 'scoreBlue', 'scoreOrange', 'explosion', 'peakTime',
+          'duration', 'carsMeta', 'frames', 'recordedAt', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'matchId', 'kind', 'title', 'playerName', 'playerId',
+          'team', 'assisterName', 'arena', 'mode', 'playlist', 'ballScale',
+          'speedKph', 'scoreBlue', 'scoreOrange', 'explosion', 'peakTime',
+          'duration', 'carsMeta', 'frames', 'recordedAt', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.id == highlightId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.matchId is string && data.matchId.size() >= 1 && data.matchId.size() <= 128
+        && data.kind in ['goal', 'own_goal', 'save']
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 80
+        && data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 32
+        && data.playerId is string && data.playerId.size() <= 128
+        && (data.team == 0 || data.team == 1)
+        && (data.assisterName == null || (data.assisterName is string && data.assisterName.size() <= 32))
+        && data.arena in ['dfh_stadium', 'neo_tokyo', 'wasteland', 'champions_field']
+        && data.mode in ['casual', 'ranked', 'custom', 'freeplay']
+        && data.playlist in ['1v1', '2v2', '3v3']
+        && data.ballScale is number && data.ballScale >= 0.5 && data.ballScale <= 2.5
+        && data.speedKph is number && data.speedKph >= 0 && data.speedKph <= 500
+        && data.scoreBlue is number && data.scoreBlue >= 0 && data.scoreBlue <= 200
+        && data.scoreOrange is number && data.scoreOrange >= 0 && data.scoreOrange <= 200
+        && data.explosion is string && data.explosion.size() >= 2 && data.explosion.size() <= 24
+        && data.peakTime is number && data.peakTime >= 0 && data.peakTime <= 30
+        && data.duration is number && data.duration > 0 && data.duration <= 30
+        && data.carsMeta is list && data.carsMeta.size() >= 1 && data.carsMeta.size() <= 8 && data.carsMeta[0] is map
+        && data.frames is list && data.frames.size() >= 2 && data.frames.size() <= 160 && data.frames[0] is map
+        && data.recordedAt is number && data.recordedAt > 0
+        && data.createdAt is timestamp;
+    }
+
+    match /players/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && userId == request.auth.uid && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isVerified() && isValidId(userId) && userId == request.auth.uid
+        && isValidPlayerProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isVerified() && isValidId(userId) && userId == request.auth.uid
+        && existing().ownerId == request.auth.uid
+        && isValidPlayerProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'mmr1v1', 'mmr2v2', 'mmr3v3',
+          'wins', 'matches', 'goals', 'saves', 'shots', 'mvps', 'xp',
+          'loadout', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isVerified() && isValidId(userId) && userId == request.auth.uid && existing().ownerId == request.auth.uid;
+
+      match /highlights/{highlightId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(highlightId)
+          && userId == request.auth.uid
+          && existing().ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/players/$(userId)).data.ownerId == request.auth.uid;
+        allow list: if isSignedIn() && userId == request.auth.uid
+          && existing().ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/players/$(userId)).data.ownerId == request.auth.uid;
+        allow create: if isSignedIn() && isVerified() && isValidId(userId) && isValidId(highlightId)
+          && userId == request.auth.uid
+          && get(/databases/$(database)/documents/players/$(userId)).data.ownerId == request.auth.uid
+          && isValidHighlightClip(incoming(), highlightId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isSignedIn() && isVerified() && isValidId(userId) && isValidId(highlightId)
+          && userId == request.auth.uid
+          && existing().ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/players/$(userId)).data.ownerId == request.auth.uid;
+      }
+    }
+
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+      allow create: if isSignedIn() && isVerified() && isValidId(userId) && userId == request.auth.uid
+        && isValidLeaderboardEntry(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isVerified() && isValidId(userId) && userId == request.auth.uid
+        && existing().ownerId == request.auth.uid
+        && isValidLeaderboardEntry(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'mmr1v1', 'mmr2v2', 'mmr3v3',
+          'peakMmr', 'wins', 'goals', 'carBody', 'isPublic', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isVerified() && isValidId(userId) && userId == request.auth.uid && existing().ownerId == request.auth.uid;
+    }
+  }
+}
